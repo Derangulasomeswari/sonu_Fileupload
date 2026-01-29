@@ -1,0 +1,18 @@
+.top-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 15px 0;
+}
+
+.top-actions button {
+  background-color: #2563eb;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+}
+
+.top-actions button:hover {
+  background-color: #1d4ed8;
+}
