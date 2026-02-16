@@ -1,66 +1,26 @@
-// import axios from "axios";
-
-// const api = axios.create({
-//   baseURL: "http://localhost:8080/api",
-// });
-
-// // Upload CSV or Excel
-// export const uploadFile = (file) => {
-//   const formData = new FormData();
-//   formData.append("file", file);
-//   return api.post("/upload", formData);
-// };
-
-// // Fetch employees
-// export const fetchEmployees = () => {
-//   return api.get("/employees");
-// };
-
-// // Save updated employees
-// export const saveEmployees = (employees) => {
-//   return api.put("/employees", employees);
-// };
-
-// // Download PDF
-// export const downloadPdf = () => {
-//   return api.get("/export/pdf", {
-//     responseType: "blob",
-//     headers: {
-//       Accept: "application/pdf",
-//     },
-//   });
-// };
-
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:8080/api",
+  baseURL: "http://localhost:8080/api/persons"
 });
 
-/* upload */
-export const uploadFile = (file) => {
-  const formData = new FormData();
-  formData.append("file", file);
-  return api.post("/upload", formData);
-};
+export const fetchPersons = () => api.get("");
 
-/* fetch employees */
-export const fetchEmployees = () => {
-  return api.get("/employees");
-};
+export const updatePerson = (id, data) =>
+  api.put(`/${id}`, data);
 
-/* save edited employees */
-export const saveEmployees = (employees) => {
-  return api.put("/employees", employees);
-};
-export const updateEmployee = (employee) =>
-  api.put("/employees", employee);
+export const deletePerson = (id) =>
+  api.delete(`/${id}`);
 
-/* download pdf */
-export const downloadPdf = () => {
-  return api.get("/export/pdf", { responseType: "blob" });
+export const uploadFile = (formData, type) =>
+  api.post(`/upload?type=${type}`, formData, {
+    headers: { "Content-Type": "multipart/form-data" }
+  });
 
-};
-export const saveEmployee = async (employee) => {
-  return axios.put("http://localhost:8080/api/employees", employee);
-};
+export const downloadPdf = (id) =>
+  window.open(`http://localhost:8080/api/persons/download/${id}`);
+
+export const downloadAllPdf = () =>
+  window.open(`http://localhost:8080/api/persons/download-all`);
+
+export default api;

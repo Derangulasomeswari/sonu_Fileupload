@@ -1,140 +1,101 @@
-// import { useState } from "react";
-// import { uploadFile } from "../api/api"; // ✅ FIXED IMPORT
-
-// const FileUpload = () => {
-//   const [fileType, setFileType] = useState("");
-//   const [file, setFile] = useState(null);
-//   const [message, setMessage] = useState("");
-
-//   const handleTypeChange = (e) => {
-//     setFileType(e.target.value);
-//     setFile(null);
-//     setMessage("");
-//   };
-
-//   const handleFileChange = (e) => {
-//     setFile(e.target.files[0]);
-//     setMessage("");
-//   };
-
-//   const handleUpload = async () => {
-//     if (!fileType) {
-//       alert("Please select file type");
-//       return;
-//     }
-
-//     if (!file) {
-//       alert("Please choose a file");
-//       return;
-//     }
-
-//     try {
-//       await uploadFile(file); // ✅ FIXED FUNCTION NAME
-//       setMessage("✅ File uploaded successfully");
-//     } catch (error) {
-//       setMessage("❌ Upload failed. Please try again.");
-//     }
-//   };
-
-//   return (
-//     <div className="section">
-//       <h3 style={{ textAlign: "center" }}>Upload CSV / Excel</h3>
-
-//       <div className="upload-box">
-//         <select value={fileType} onChange={handleTypeChange}>
-//           <option value="">-- Select File Type --</option>
-//           <option value="csv">CSV</option>
-//           <option value="excel">Excel</option>
-//         </select>
-
-//         <input
-//           type="file"
-//           accept={
-//             fileType === "csv"
-//               ? ".csv"
-//               : fileType === "excel"
-//               ? ".xls,.xlsx"
-//               : ""
-//           }
-//           disabled={!fileType}
-//           onChange={handleFileChange}
-//         />
-
-//         <button onClick={handleUpload}>Upload</button>
-//       </div>
-
-//       {message && (
-//         <p style={{ textAlign: "center", marginTop: "10px" }}>{message}</p>
-//       )}
-//     </div>
-//   );
-// };
-
-// export default FileUpload;
 
 
 import React, { useState } from "react";
-import { uploadFile } from "../api/api";
+import { uploadFile, downloadAllPdf } from "../services/api";
 
-const FileUpload = ({ onUploadSuccess }) => {
-  const [fileType, setFileType] = useState("");
+export default function FileUpload({ refresh }) {
   const [file, setFile] = useState(null);
-  const [message, setMessage] = useState("");
+  const [type, setType] = useState("CSV");
 
-  const handleUpload = async () => {
-    if (!file) {
-      alert("Please select a file");
+  const handleFile = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+
+    const name = f.name.toLowerCase();
+
+    if (type === "CSV" && !name.endsWith(".csv")) {
+      alert("Upload CSV file only");
       return;
     }
 
-    try {
-      await uploadFile(file);
-      setMessage("Upload successful");
-
-      // ✅ SAFE CALL (only if function exists)
-      if (typeof onUploadSuccess === "function") {
-        onUploadSuccess();
-      }
-    } catch (err) {
-      console.error(err);
-      setMessage("Upload failed");
+    if (
+      type === "EXCEL" &&
+      !(name.endsWith(".xls") || name.endsWith(".xlsx"))
+    ) {
+      alert("Upload Excel file only");
+      return;
     }
+
+    setFile(f);
   };
 
-  return (
-    <div style={{ marginBottom: "20px" }}>
-      <h3>Upload CSV / Excel</h3>
+  
+  const upload = async () => {
+  if (!file) {
+    alert("Choose file first");
+    return;
+  }
 
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+
+    await uploadFile(fd, type);
+
+    alert("Upload success");
+    refresh();
+
+  }
+  catch (err) {
+  const response = err.response?.data;
+
+  // ===== SINGLE EMAIL DUPLICATE =====
+  if (typeof response === "string" && response.includes("Email already exists")) {
+    const email = response.split(":")[1]?.trim();
+    alert(`${email} Email already exists`);
+    return;
+  }
+
+  // ===== JSON MESSAGE FORMAT =====
+  if (response?.message?.includes("Email already exists")) {
+    const email = response.message.split(":")[1]?.trim();
+    alert(`${email} Email already exists`);
+    return;
+  }
+
+  // ===== MULTIPLE DUPLICATES (IF BACKEND RETURNS ARRAY) =====
+  if (response?.duplicates) {
+    alert(
+      "These emails already exist:\n\n" +
+      response.duplicates.join("\n")
+    );
+    return;
+  }
+
+  // ===== DO NOT SHOW GENERIC ERROR FOR DUPLICATE =====
+  alert("Some emails already exist. Please check your file.");
+}
+  };
+  return (
+    <div className="upload-section">
       <select
-        value={fileType}
-        onChange={(e) => setFileType(e.target.value)}
+        className="gold-input"
+        value={type}
+        onChange={(e) => setType(e.target.value)}
       >
-        <option value="">-- Select File Type --</option>
-        <option value="csv">CSV</option>
-        <option value="excel">Excel</option>
+        <option value="CSV">CSV</option>
+        <option value="EXCEL">Excel</option>
       </select>
 
-      <br /><br />
+      <input type="file" className="gold-input" onChange={handleFile} />
 
-      <input
-        type="file"
-        accept={
-          fileType === "csv"
-            ? ".csv"
-            : fileType === "excel"
-            ? ".xls,.xlsx"
-            : ""
-        }
-        onChange={(e) => setFile(e.target.files[0])}
-      />
+      <button className="gold-btn" onClick={upload}>
+        Upload
+      </button>
 
-      <br /><br />
-
-      <button onClick={handleUpload}>Upload</button>
-
-      {message && <p>{message}</p>}
+      <button className="gold-btn" onClick={downloadAllPdf}>
+        Download All PDF
+      </button>
     </div>
   );
-};
-
-export default FileUpload;
+}
